@@ -1,0 +1,20 @@
+#!/usr/bin/env zsh
+# desc: Remove all empty directories recursively from the current directory
+
+dirs=(${(f)"$(find . -type d -empty | sort -r)"})
+
+if [[ ${#dirs[@]} -eq 0 ]]; then
+    echo "No empty directories found."
+    exit 0
+fi
+
+echo "Empty directories:"
+for d in "${dirs[@]}"; do
+    echo "  $d"
+done
+echo ""
+read -rq "REPLY?Delete all of the above? (y/n) " && echo
+[[ "$REPLY" != "y" ]] && exit 0
+
+find . -type d -empty -delete
+echo "Done."

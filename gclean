@@ -1,0 +1,26 @@
+#!/usr/bin/env zsh
+# desc: Delete all local branches already merged into main
+
+main=$(git symbolic-ref refs/remotes/origin/HEAD 2>/dev/null | sed 's|.*/||')
+[[ -z "$main" ]] && main="main"
+
+current=$(git branch --show-current)
+
+merged=($(git branch --merged "$main" | grep -v "^\*" | grep -vE "^\s*(${main}|master|develop)$" | xargs))
+
+if [[ ${#merged[@]} -eq 0 ]]; then
+    echo "No merged branches to clean up."
+    exit 0
+fi
+
+echo "Branches merged into $main:"
+for b in "${merged[@]}"; do
+    echo "  $b"
+done
+echo ""
+read -rq "REPLY?Delete all of the above? (y/n) " && echo
+[[ "$REPLY" != "y" ]] && exit 0
+
+for b in "${merged[@]}"; do
+    git branch -d "$b"
+done

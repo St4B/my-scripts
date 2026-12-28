@@ -1,0 +1,14 @@
+#!/usr/bin/env zsh
+# desc: Open the right IDE for the current project
+
+if [[ -f "settings.gradle.kts" ]] || [[ -f "settings.gradle" ]]; then
+    if grep -rq "com.android.application\|com.android.library" . --include="*.gradle*" 2>/dev/null; then
+        open -a "Android Studio" .
+    else
+        idea .
+    fi
+elif [[ -f "package.json" ]]; then
+    code .
+else
+    idea .
+fi

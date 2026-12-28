@@ -1,0 +1,14 @@
+#!/usr/bin/env zsh
+# desc: Remove stopped containers, dangling images, and unused volumes
+
+echo "This will remove:"
+echo "  - all stopped containers"
+echo "  - all dangling images"
+echo "  - all unused volumes"
+echo ""
+read -rq "REPLY?Continue? (y/n) " && echo
+[[ "$REPLY" != "y" ]] && exit 0
+
+docker container prune -f
+docker image prune -f
+docker volume prune -f

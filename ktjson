@@ -1,0 +1,95 @@
+#!/usr/bin/env python3
+# desc: Parse a Kotlin data class and output a JSON skeleton
+
+import re
+import json
+import sys
+import os
+
+
+def split_params(params_str):
+    params = []
+    depth = 0
+    current = ''
+    for char in params_str:
+        if char in '<(':
+            depth += 1
+        elif char in '>)':
+            depth -= 1
+        if char == ',' and depth == 0:
+            params.append(current.strip())
+            current = ''
+        else:
+            current += char
+    if current.strip():
+        params.append(current.strip())
+    return params
+
+
+def parse_all_classes(source):
+    source = re.sub(r'//.*', '', source)
+    source = re.sub(r'/\*.*?\*/', '', source, flags=re.DOTALL)
+
+    classes = {}
+    for match in re.finditer(r'data\s+class\s+(\w+)\s*\((.+?)\)\s*(?:\{|$)', source, re.DOTALL):
+        class_name = match.group(1)
+        classes[class_name] = split_params(match.group(2))
+
+    return classes
+
+
+def resolve(type_str, name, classes, seen):
+    type_str = type_str.strip()
+
+    if type_str.endswith('?'):
+        return None
+    if type_str in ('Int', 'Long', 'Short', 'Byte'):
+        return 1
+    if type_str in ('Double', 'Float'):
+        return 1.0
+    if type_str == 'String':
+        return name
+    if type_str == 'Boolean':
+        return False
+    if type_str == 'Char':
+        return name[0] if name else 'a'
+    if re.match(r'(Mutable)?(List|Set|Collection|ArrayList)<', type_str):
+        return []
+    if re.match(r'(Mutable)?(Map|HashMap|LinkedHashMap)<', type_str):
+        return {}
+
+    if type_str in classes and type_str not in seen:
+        return build(type_str, classes, seen | {type_str})
+
+    return {}
+
+
+def build(class_name, classes, seen=None):
+    if seen is None:
+        seen = {class_name}
+
+    result = {}
+    for param in classes[class_name]:
+        m = re.match(r'(?:val|var)\s+(\w+)\s*:\s*([^\s=]+)', param.strip())
+        if m:
+            result[m.group(1)] = resolve(m.group(2), m.group(1), classes, seen)
+
+    return result
+
+
+import subprocess
+if len(sys.argv) > 1:
+    source = open(sys.argv[1]).read()
+elif not sys.stdin.isatty():
+    source = sys.stdin.read()
+else:
+    source = subprocess.check_output(['pbpaste']).decode()
+classes = parse_all_classes(source)
+
+if not classes:
+    print("Error: no data class found in input.", file=sys.stderr)
+    sys.exit(1)
+
+# Use the first data class as the root
+root = next(iter(classes))
+print(json.dumps(build(root, classes), indent=2))

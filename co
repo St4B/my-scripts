@@ -1,0 +1,44 @@
+#!/usr/bin/env zsh
+# desc: Interactively checkout a local branch by number or filter
+
+current=$(git branch --show-current 2>/dev/null)
+if [[ -z "$current" ]]; then
+    echo "Not in a git repo."
+    exit 1
+fi
+
+branches=($(git branch --format='%(refname:short)' | grep -v "^${current}$"))
+
+if [[ ${#branches[@]} -eq 0 ]]; then
+    echo "No other branches."
+    exit 0
+fi
+
+if [[ -n "$1" ]]; then
+    branches=(${(M)branches:#*$1*})
+    if [[ ${#branches[@]} -eq 0 ]]; then
+        echo "No branches matching '$1'."
+        exit 1
+    fi
+fi
+
+if [[ ${#branches[@]} -eq 1 ]]; then
+    git checkout "${branches[1]}"
+    exit 0
+fi
+
+echo "Branches:"
+for i in {1..${#branches[@]}}; do
+    echo "  [$i] ${branches[$i]}"
+done
+echo ""
+read -rp "Pick: " input
+
+[[ -z "$input" || "$input" == "q" ]] && exit 0
+
+if ! [[ "$input" =~ ^[0-9]+$ ]] || (( input < 1 || input > ${#branches[@]} )); then
+    echo "Invalid selection."
+    exit 1
+fi
+
+git checkout "${branches[$input]}"

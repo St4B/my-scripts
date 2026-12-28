@@ -1,0 +1,6 @@
+#!/usr/bin/env zsh
+# desc: Generate a UUID, print it, and copy it to clipboard
+
+id=$(uuidgen | tr '[:upper:]' '[:lower:]')
+echo "$id" | pbcopy
+echo "$id"

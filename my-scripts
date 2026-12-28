@@ -1,0 +1,21 @@
+#!/usr/bin/env zsh
+# desc: List all installed my-scripts with their descriptions
+
+TARGET_DIR="$HOME/bin"
+
+echo ""
+printf "  %-12s %s\n" "SCRIPT" "DESCRIPTION"
+printf "  %-12s %s\n" "------" "-----------"
+
+for file in "$TARGET_DIR"/*(N); do
+    [[ -f "$file" ]] || continue
+    name="$(basename "$file")"
+    [[ "$name" == "my-scripts" ]] && continue
+    src=$(readlink "$file")
+    [[ -z "$src" ]] && src="$file"
+    desc=$(grep -m1 '^# desc:' "$src" 2>/dev/null | sed 's/^# desc: *//')
+    [[ -z "$desc" ]] && continue
+    printf "  %-12s %s\n" "$name" "$desc"
+done
+
+echo ""

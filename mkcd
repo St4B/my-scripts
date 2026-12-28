@@ -1,0 +1,9 @@
+#!/usr/bin/env zsh
+# desc: Create a directory and cd into it
+
+if [[ -z "$1" ]]; then
+    echo "Usage: mkcd <dir>"
+    exit 1
+fi
+
+mkdir -p "$1" && cd "$1" && exec $SHELL

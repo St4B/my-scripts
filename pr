@@ -1,0 +1,8 @@
+#!/usr/bin/env zsh
+# desc: Open the GitHub PR for the current branch, or create a draft one
+
+gh pr view --web 2>/dev/null || {
+    echo "No PR found for this branch. Create one?"
+    read -rq "REPLY? (y/n) " && echo
+    [[ "$REPLY" == "y" ]] && gh pr create --draft --fill --web
+}
